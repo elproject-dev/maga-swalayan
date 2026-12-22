@@ -158,6 +158,7 @@ export default function DatabasePage() {
       { header: 'Kecamatan', key: 'kecamatan', width: 20, style: { alignment: { horizontal: 'center' } } }, // F
       { header: 'Kabupaten', key: 'kabupaten', width: 20, style: { alignment: { horizontal: 'center' } } }, // G
       { header: 'Kelahiran', key: 'kelahiran', width: 15, style: { alignment: { horizontal: 'center' } } },
+      { header: 'Tgl. Bergabung', key: 'tanggal_bergabung', width: 16, style: { alignment: { horizontal: 'center' } } },
       { header: 'Poin', key: 'poin', width: 10, style: { alignment: { horizontal: 'center' } } },
     ];
 
@@ -172,6 +173,7 @@ export default function DatabasePage() {
         kecamatan: c.kecamatan || '-',
         kabupaten: c.kabupaten || '-',
         kelahiran: c.tanggal_lahir || '-',
+        tanggal_bergabung: c.tanggal_bergabung || '-',
         poin: c.points || 0
       });
     });
@@ -307,9 +309,17 @@ export default function DatabasePage() {
 
 
 
-              <div className="text-sm">
-                <span className="text-muted-foreground block text-xs">Provinsi</span>
-                <span className="truncate block max-w-full">{customer.provinsi || "-"}</span>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <span className="text-muted-foreground block text-xs">Provinsi</span>
+                  <span className="truncate block max-w-full">{customer.provinsi || "-"}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-muted-foreground block text-xs">Tgl. Bergabung</span>
+                  <span className="font-medium">
+                    {customer.tanggal_bergabung ? new Date(customer.tanggal_bergabung).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : "-"}
+                  </span>
+                </div>
               </div>
             </div>
           ))
@@ -341,6 +351,7 @@ export default function DatabasePage() {
               <TableHead className="hidden md:table-cell">Kecamatan</TableHead>
               <TableHead className="hidden md:table-cell">Kabupaten</TableHead>
               <TableHead className="hidden xl:table-cell text-center">Kelahiran</TableHead>
+              <TableHead className="hidden xl:table-cell text-center">Tgl. Bergabung</TableHead>
               <TableHead className="text-center">Poin</TableHead>
             </TableRow>
           </TableHeader>
@@ -391,6 +402,9 @@ export default function DatabasePage() {
                   </TableCell>
                   <TableCell className="text-center hidden xl:table-cell">
                     {customer.tanggal_lahir ? new Date(customer.tanggal_lahir).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : "-"}
+                  </TableCell>
+                  <TableCell className="text-center hidden xl:table-cell">
+                    {customer.tanggal_bergabung ? new Date(customer.tanggal_bergabung).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : "-"}
                   </TableCell>
                   <TableCell className={`text-center font-medium ${customer.points && customer.points > 0 ? 'text-green-600 font-bold' : ''}`}>
                     {customer.points?.toLocaleString('id-ID') || "0"}

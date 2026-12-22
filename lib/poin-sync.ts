@@ -166,14 +166,21 @@ export async function syncPoinWithPelanggan(): Promise<SyncResult> {
         membercard: cardDisplay || null,
         phone: phoneDisplay,
         points: netPoints,
-        is_active: true
+        is_active: true,
+        tanggal_bergabung: new Date().toISOString().split('T')[0]
       })
     }
 
     if (newCustomersToInsert.length > 0) {
-      const { error: insertError } = await supabase
+      let { error: insertError } = await supabase
         .from('pelanggan')
         .insert(newCustomersToInsert)
+
+      if (insertError?.message?.includes('tanggal_bergabung')) {
+        const fallbackRows = newCustomersToInsert.map(({ tanggal_bergabung: _omit, ...rest }) => rest)
+        const retryRes = await supabase.from('pelanggan').insert(fallbackRows)
+        insertError = retryRes.error
+      }
 
       if (!insertError) {
         newCustomersCreated += newCustomersToInsert.length

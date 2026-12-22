@@ -12,47 +12,51 @@ export function PWAInstallPrompt() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      // Manual Service Worker registration
-      if ("serviceWorker" in navigator) {
-        if (process.env.NODE_ENV === 'development') {
-          // Bersihkan sisa service worker di mode development
-          navigator.serviceWorker.getRegistrations().then((registrations) => {
-            for (let registration of registrations) {
-              registration.unregister();
-            }
-          });
-        } else {
-          navigator.serviceWorker
-            .register("/sw.js")
-            .then((reg) => console.log("Service Worker registered successfully", reg))
-            .catch((err) => console.log("Service Worker registration failed: ", err));
-        }
-      }
+    if (typeof window === "undefined") return;
 
-      // Cek jika event sudah ditangkap sebelumnya oleh global script (opsional)
-      if ((window as any).deferredPrompt) {
-        setDeferredPrompt((window as any).deferredPrompt);
-        setIsInstallable(true);
+    // Manual Service Worker registration
+    if ("serviceWorker" in navigator) {
+      if (process.env.NODE_ENV === "development") {
+        // Bersihkan sisa service worker di mode development
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister();
+          }
+        });
+      } else {
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then((reg) => console.log("Service Worker registered successfully", reg))
+          .catch((err) => console.log("Service Worker registration failed: ", err));
       }
+    }
 
+    // Cek jika event sudah ditangkap sebelumnya oleh global script (opsional)
+    if ((window as any).deferredPrompt) {
+      setDeferredPrompt((window as any).deferredPrompt);
+      setIsInstallable(true);
+    }
+
+    try {
       if (localStorage.getItem("pwa-prompt-dismissed") === "true") {
         setIsDismissed(true);
       }
-
-      const handleBeforeInstallPrompt = (e: Event) => {
-        e.preventDefault();
-        (window as any).deferredPrompt = e;
-        setDeferredPrompt(e);
-        setIsInstallable(true);
-      };
-
-      window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
-      return () => {
-        window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      };
+    } catch (e) {
+      // Ignore localStorage error in private mode
     }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      (window as any).deferredPrompt = e;
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    };
   }, []);
 
   const handleInstallClick = async () => {
@@ -70,7 +74,11 @@ export function PWAInstallPrompt() {
   const handleDismiss = () => {
     setIsInstallable(false);
     setIsDismissed(true);
-    localStorage.setItem("pwa-prompt-dismissed", "true");
+    try {
+      localStorage.setItem("pwa-prompt-dismissed", "true");
+    } catch (e) {
+      // Ignore
+    }
   };
 
   // Jangan tampilkan di halaman login (/)
@@ -87,13 +95,15 @@ export function PWAInstallPrompt() {
             type: "spring",
             stiffness: 120,
             damping: 20,
-            delay: 1.5
+            delay: 1.5,
           }}
-          className="fixed top-12 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] sm:left-auto sm:right-6 sm:translate-x-0 sm:w-80 z-[9999] p-5 rounded-lg bg-white/95 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col gap-4"
+          className="fixed top-12 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] sm:left-auto sm:right-6 sm:translate-x-0 sm:w-80 z-[9999] p-5 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-2xl flex flex-col gap-4 text-zinc-900 dark:text-white"
         >
           <button
+            type="button"
             onClick={handleDismiss}
-            className="absolute top-3 right-3 p-1.5 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+            aria-label="Tutup prompt"
+            className="absolute top-3 right-3 p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-white dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -106,16 +116,18 @@ export function PWAInstallPrompt() {
               <h4 className="text-base font-bold text-primary mb-1">
                 Install Maga Swalayan
               </h4>
-              <p className="text-xs text-zinc-400">Install Maga Swalayan ke perangkat</p>
-              <p className="text-xs text-zinc-400">Dapatkan promo belanja menarik lainnya.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Install Maga Swalayan ke perangkat</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Dapatkan promo belanja menarik lainnya.</p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={handleInstallClick}
-            className="w-full py-2.5 mt-1 text-sm font-bold bg-yellow-500 text-white rounded-full hover:bg-green-600 transition-colors shadow-lg shadow-yellow-500/20"
+            className="w-full py-2.5 mt-1 text-sm font-bold bg-yellow-500 hover:bg-green-600 text-white rounded-full transition-colors shadow-lg shadow-yellow-500/20 flex items-center justify-center gap-2 cursor-pointer"
           >
-            Install Sekarang
+            <Download className="w-4 h-4" />
+            <span>Install Sekarang</span>
           </button>
         </motion.div>
       )}

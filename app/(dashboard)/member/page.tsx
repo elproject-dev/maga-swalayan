@@ -414,13 +414,14 @@ export default function MemberPage() {
       const defaultName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || userEmail.split('@')[0]
       const finalName = regUsername.trim() || defaultName
 
-      const { data: existing } = await supabase.from('pelanggan').select('id').eq('email', userEmail).limit(1)
+      const { data: existing } = await supabase.from('pelanggan').select('id, tanggal_bergabung').eq('email', userEmail).limit(1)
 
       const toTitleCase = (str: string) => str.toLowerCase().replace(/\b\w/g, s => s.toUpperCase())
       const selectedProv = toTitleCase(provinces.find(p => p.id === regProvinsiId)?.name || "")
       const selectedKab = toTitleCase(regencies.find(r => r.id === regKabupatenId)?.name || "")
       const selectedKec = toTitleCase(districts.find(d => d.id === regKecamatanId)?.name || "")
 
+      const todayStr = new Date().toISOString().split('T')[0]
       const payload = {
         name: finalName,
         username: finalName,
@@ -431,18 +432,26 @@ export default function MemberPage() {
         kecamatan: selectedKec,
         kabupaten: selectedKab,
         tanggal_lahir: (regThn && regBln && regTgl) ? `${regThn}-${regBln.padStart(2, '0')}-${regTgl.padStart(2, '0')}` : null,
+        tanggal_bergabung: existing?.[0]?.tanggal_bergabung || todayStr,
         membercard: newId,
         is_active: true,
         points: 0
       }
 
-      if (existing && existing.length > 0) {
-        const { error } = await supabase.from('pelanggan').update(payload).eq('email', userEmail)
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from('pelanggan').insert([payload])
-        if (error) throw error
+      const saveMember = async (dataPayload: Record<string, any>) => {
+        if (existing && existing.length > 0) {
+          return supabase.from('pelanggan').update(dataPayload).eq('email', userEmail)
+        }
+        return supabase.from('pelanggan').insert([dataPayload])
       }
+
+      let { error: saveError } = await saveMember(payload)
+      if (saveError?.message?.includes('tanggal_bergabung')) {
+        const { tanggal_bergabung: _omit, ...fallbackPayload } = payload
+        const retryRes = await saveMember(fallbackPayload)
+        saveError = retryRes.error
+      }
+      if (saveError) throw saveError
 
       await syncPoinWithPelanggan().catch(console.error)
 
