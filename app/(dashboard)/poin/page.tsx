@@ -251,58 +251,68 @@ export default function PoinPage() {
   }
 
   const handleDownloadSample = async () => {
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet("Template TRANJUAL");
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("Template TRANJUAL");
 
-    worksheet.columns = [
-      { header: 'IDTRANSAKSI', key: 'idtransaksi', width: 20, style: { alignment: { horizontal: 'left' } } },
-      { header: 'TANGGAL', key: 'tanggal', width: 15, style: { alignment: { horizontal: 'center' } } },
-      { header: 'NAMA PELANGGAN', key: 'nama_pelanggan', width: 25, style: { alignment: { horizontal: 'left' } } },
-      { header: 'IDCABANG', key: 'idcabang', width: 15, style: { alignment: { horizontal: 'center' } } },
-      { header: 'MEMBERCARD', key: 'membercard', width: 20, style: { alignment: { horizontal: 'center' } } },
-      { header: 'NO TELP', key: 'notelp', width: 20, style: { alignment: { horizontal: 'center' } } },
-      { header: 'TOTALBAYAR', key: 'totalbayar', width: 18, style: { alignment: { horizontal: 'right' } } },
-      { header: 'POIN', key: 'poin', width: 10, style: { alignment: { horizontal: 'center' } } },
-      { header: 'DESCRIPTION', key: 'description', width: 25, style: { alignment: { horizontal: 'left' } } },
-      { header: 'TIPE', key: 'tipe', width: 12, style: { alignment: { horizontal: 'center' } } },
-    ];
+      worksheet.columns = [
+        { header: 'IDTRANSAKSI', key: 'idtransaksi', width: 20, style: { alignment: { horizontal: 'left' }, numFmt: '@' } },
+        { header: 'TANGGAL', key: 'tanggal', width: 15, style: { alignment: { horizontal: 'center' }, numFmt: '@' } },
+        { header: 'NAMA PELANGGAN', key: 'nama_pelanggan', width: 25, style: { alignment: { horizontal: 'left' } } },
+        { header: 'IDCABANG', key: 'idcabang', width: 15, style: { alignment: { horizontal: 'center' } } },
+        { header: 'MEMBERCARD', key: 'membercard', width: 20, style: { alignment: { horizontal: 'center' }, numFmt: '@' } },
+        { header: 'NO TELP', key: 'notelp', width: 20, style: { alignment: { horizontal: 'center' }, numFmt: '@' } },
+        { header: 'TOTALBAYAR', key: 'totalbayar', width: 18, style: { alignment: { horizontal: 'right' } } },
+        { header: 'POIN', key: 'poin', width: 10, style: { alignment: { horizontal: 'center' } } },
+        { header: 'DESCRIPTION', key: 'description', width: 25, style: { alignment: { horizontal: 'left' } } },
+        { header: 'TIPE', key: 'tipe', width: 12, style: { alignment: { horizontal: 'center' } } },
+      ];
 
-    worksheet.addRow({
-      idtransaksi: 'FJ45-726-04604',
-      tanggal: '2026-07-23',
-      nama_pelanggan: 'Budi Santoso',
-      idcabang: 'MG04',
-      membercard: '0525000037',
-      notelp: '081234567890',
-      totalbayar: 76800,
-      poin: 2,
-      description: '',
-      tipe: 'plus'
-    });
+      worksheet.addRow({
+        idtransaksi: 'FJ45-726-04604',
+        tanggal: '23-07-2026',
+        nama_pelanggan: 'Budi Santoso',
+        idcabang: 'MG04',
+        membercard: '0525000037',
+        notelp: '081299990001',
+        totalbayar: 76800,
+        poin: 2,
+        description: 'Belanja Harian',
+        tipe: 'plus'
+      });
 
-    // Style Header Row (row 1)
-    const headerRow = worksheet.getRow(1);
-    headerRow.eachCell((cell) => {
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FF000000' } // Black
-      };
-      cell.font = {
-        color: { argb: 'FFFFFFFF' }, // White
-        bold: true
-      };
-      cell.alignment = { ...(cell.alignment || {}), vertical: 'middle' };
-    });
+      // Style Header Row (row 1)
+      const headerRow = worksheet.getRow(1);
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF000000' } // Black
+        };
+        cell.font = {
+          color: { argb: 'FFFFFFFF' }, // White
+          bold: true
+        };
+        cell.alignment = { ...(cell.alignment || {}), vertical: 'middle' };
+      });
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Sample_TRANJUAL.xlsx`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Sample_TRANJUAL.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (err: any) {
+      toast.add({
+        title: "Gagal mengunduh sample",
+        description: err?.message || "Terjadi kesalahan saat membuat file sample Excel.",
+        type: "error"
+      });
+    }
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -324,10 +334,15 @@ export default function PoinPage() {
         const worksheet = workbook.Sheets[sheetName]
 
         const json = XLSX.utils.sheet_to_json<any>(worksheet)
-        const records = []
+        const recordMap = new Map<string, any>()
 
         for (const row of json) {
-          const idtransaksi = row['IDTRANSAKSI'] || row['idtransaksi']
+          const idtransaksi =
+            row['IDTRANSAKSI'] ??
+            row['idtransaksi'] ??
+            row['ID TRANSAKSI'] ??
+            row['Id Transaksi'] ??
+            row['ID_TRANSAKSI']
           if (!idtransaksi) continue;
 
           let parsedDate = new Date().toISOString().split('T')[0];
@@ -401,8 +416,9 @@ export default function PoinPage() {
           const rawTipe = String(row['TIPE'] ?? row['tipe'] ?? row['Tipe'] ?? (isPoinNegative ? 'minus' : 'plus')).trim().toLowerCase();
           const normalizedTipe = (rawTipe === 'minus' || rawTipe === '-' || rawTipe === 'kurang' || rawTipe === 'redeem' || isPoinNegative) ? 'minus' : 'plus';
 
-          records.push({
-            idtransaksi: String(idtransaksi).trim(),
+          const normalizedId = String(idtransaksi).trim();
+          recordMap.set(normalizedId, {
+            idtransaksi: normalizedId,
             tanggal: parsedDate,
             nama_pelanggan: namaPelanggan ? String(namaPelanggan).trim() : '',
             idcabang: String(row['IDCABANG'] ?? row['idcabang'] ?? '').trim(),
@@ -415,6 +431,7 @@ export default function PoinPage() {
           })
         }
 
+        const records = Array.from(recordMap.values())
         setImportRecords(records)
         setImportPreview(records.slice(0, 3))
       } catch (error) {
@@ -453,6 +470,8 @@ export default function PoinPage() {
           hasError = true;
           if (error.message?.includes('nama_pelanggan')) {
             lastErrorMessage = "Kolom 'nama_pelanggan' belum ditambahkan di Supabase. Silakan jalankan script SQL migrasi di Supabase SQL Editor terlebih dahulu.";
+          } else if (error.message?.includes('no unique or exclusion constraint') || error.code === '42P10') {
+            lastErrorMessage = "Constraint UNIQUE pada kolom 'idtransaksi' di tabel 'poin_transactions' belum ada di database. Tambahkan UNIQUE constraint pada 'idtransaksi' terlebih dahulu.";
           } else {
             lastErrorMessage = error.message;
           }
